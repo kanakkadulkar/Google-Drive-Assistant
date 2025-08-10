@@ -1,0 +1,19 @@
+# Ignore the file containing secret API keys and credentials.
+# This is the most important line for security!
+.env
+
+# Ignore the n8n data directory.
+# This folder is created by Docker to store n8n's database,
+# execution logs, and encrypted credentials. It should not be shared.
+data/
+
+# Ignore Node.js dependency folders if you ever add them.
+node_modules/
+
+# Ignore log files and directories.
+logs/
+*.log
+
+# Ignore operating system files.
+.DS_Store
+Thumbs.db

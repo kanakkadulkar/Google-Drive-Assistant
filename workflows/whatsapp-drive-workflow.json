@@ -1,0 +1,199 @@
+{
+    "name": "WhatsApp Google Drive Assistant",
+    "nodes": [
+      {
+        "parameters": {},
+        "name": "Start",
+        "type": "n8n-nodes-base.start",
+        "typeVersion": 1,
+        "position": [
+          240,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "path": "webhook",
+          "options": {}
+        },
+        "name": "On WhatsApp Message",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 1,
+        "position": [
+          460,
+          300
+        ],
+        "webhookId": "your-webhook-id-will-be-generated-here"
+      },
+      {
+        "parameters": {
+          "functionCode": "const message = items[0].json.body.Body.trim();\nconst from = items[0].json.body.From;\n\n// Check for DELETE confirmation first\nif (message.toUpperCase().startsWith('CONFIRM DELETE')) {\n  const parts = message.split(' ');\n  item.command = 'CONFIRM_DELETE';\n  item.fileId = parts[2]; // CONFIRM DELETE <fileId>\n  item.from = from;\n  return item;\n}\n\n// Normal command parsing\nconst parts = message.split(/\\s+/);\nconst command = (parts[0] || '').toUpperCase();\nconst arg1 = parts[1];\nconst arg2 = parts[2];\n\nitem.command = command;\nitem.arg1 = arg1;\nitem.arg2 = arg2;\nitem.from = from;\nitem.fullMessage = message;\n\nreturn item;"
+        },
+        "name": "Parse Command",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 1,
+        "position": [
+          680,
+          300
+        ],
+        "notes": "Parses incoming message into a command and arguments.\n\nHandles a special case for 'CONFIRM DELETE' to route directly to the delete logic."
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "string": [
+              {
+                "value1": "{{$json.command}}",
+                "operation": "equal",
+                "value2": "LIST"
+              },
+              {
+                "value1": "{{$json.command}}",
+                "operation": "equal",
+                "value2": "MOVE"
+              },
+              {
+                "value1": "{{$json.command}}",
+                "operation": "equal",
+                "value2": "DELETE"
+              },
+              {
+                "value1": "{{$json.command}}",
+                "operation": "equal",
+                "value2": "SUMMARY"
+              },
+              {
+                "value1": "{{$json.command}}",
+                "operation": "equal",
+                "value2": "CONFIRM_DELETE"
+              }
+            ]
+          }
+        },
+        "name": "Switch Command",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 1,
+        "position": [
+          900,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "authentication": "oAuth2",
+          "resource": "file",
+          "operation": "list",
+          "id": "={{ $('Find Folder').item.json.id }}",
+          "options": {}
+        },
+        "name": "List Files in Folder",
+        "type": "n8n-nodes-base.googleDrive",
+        "typeVersion": 1,
+        "position": [
+          1360,
+          -140
+        ],
+        "credentials": {
+          "googleDriveOAuth2Api": {
+            "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+            "name": "Google Drive account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "authentication": "oAuth2",
+          "resource": "fileOrFolder",
+          "operation": "search",
+          "returnAll": false,
+          "filters": {
+            "name": "={{$json.arg1.split('/').pop()}}",
+            "parents": "={{$json.folderId}}",
+            "mimeType": "application/vnd.google-apps.folder"
+          },
+          "options": {}
+        },
+        "name": "Find Folder",
+        "type": "n8n-nodes-base.googleDrive",
+        "typeVersion": 1,
+        "position": [
+          1140,
+          -140
+        ],
+        "notes": "Finds the ID of a folder based on its name. Assumes root for now.",
+        "credentials": {
+          "googleDriveOAuth2Api": {
+            "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+            "name": "Google Drive account"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "On WhatsApp Message": {
+        "main": [
+          [
+            {
+              "node": "Parse Command",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Parse Command": {
+        "main": [
+          [
+            {
+              "node": "Switch Command",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Switch Command": {
+        "main": [
+          [
+            {
+              "node": "Find Folder",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Find Folder",
+              "type": "main",
+              "index": 1
+            }
+          ],
+          [
+            {
+              "node": "Find Folder",
+              "type": "main",
+              "index": 2
+            }
+          ],
+          [
+            {
+              "node": "Find Folder",
+              "type": "main",
+              "index": 3
+            }
+          ]
+        ]
+      },
+      "Find Folder": {
+        "main": [
+          [
+            {
+              "node": "List Files in Folder",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }

@@ -1,0 +1,16 @@
+version: '3.7'
+
+services:
+  n8n:
+    image: n8nio/n8n
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      # This tells n8n how to handle binary data for file processing.
+      - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
+      # Allows loading of external node modules in the Code node (for PDF parsing).
+      - NODE_FUNCTION_ALLOW_EXTERNAL=pdf-parse
+      - GENERIC_TIMEZONE=Asia/Kolkata # Change to your timezone
+    volumes:
+      - ./data:/home/node/.n8n
